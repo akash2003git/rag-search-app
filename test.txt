@@ -1,0 +1,15 @@
+Project Zephyr Overview
+
+Project Zephyr is an internal initiative at Aethelgard Corp initiated on October 14, 2024. The primary goal is to reduce server latency by 40% using a proprietary algorithm called "Quantum-Leap." The budget for this project is capped at $1.2 million USD. The lead engineer is Sarah Jenkins, who previously worked at NASA’s Jet Propulsion Laboratory.
+
+Company Remote Work Policy
+
+Employees are allowed to work from home three days a week. However, the "Core Collaboration Days" are Tuesday and Thursday, during which all staff must be physically present in the office. If an employee lives more than 100km from the headquarters, they are exempt from this requirement and may work 100% remotely.
+
+Standard Operating Procedure: Server Reboot
+
+1. Log into the administrative console using MFA.
+2. Navigate to the 'Instance Management' tab.
+3. Select the 'Graceful Shutdown' option to ensure no data loss.
+4. Wait for the status light to turn amber before clicking 'Restart'.
+5. If the light remains red for more than 5 minutes, contact the On-Call DevOps lead immediately.
