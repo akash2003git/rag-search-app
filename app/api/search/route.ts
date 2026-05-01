@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { GoogleGenerativeAIEmbeddings } from "@langchain/google-genai";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { TaskType } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 
 interface Result {
   id: number;
@@ -10,19 +8,14 @@ interface Result {
   similarity: number;
 }
 
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY!,
+})
+
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY!
 );
-
-const embeddings = new GoogleGenerativeAIEmbeddings({
-  apiKey: process.env.GEMINI_API_KEY!,
-  model: "gemini-embedding-001",
-  taskType: TaskType.RETRIEVAL_QUERY,
-});
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-3.1-flash-lite-preview" });
 
 export async function POST(req: Request) {
   try {
@@ -32,10 +25,23 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No query provided" }, { status: 400 });
     }
 
-    const emb = await embeddings.embedQuery(query);
+    const res = await ai.models.embedContent({
+      model: "gemini-embedding-001",
+      contents: query,
+      config: { outputDimensionality: 768, taskType: 'RETRIEVAL_QUERY' },
+    });
+
+    if (!res.embeddings) {
+      return NextResponse.json(
+        { error: "Embedding generation failed or incomplete" },
+        { status: 500 }
+      );
+    }
+
+    const queryEmbedding = res.embeddings[0].values;
 
     const { data: results, error } = await supabase.rpc("match_documents", {
-      query_embedding: emb,
+      query_embedding: queryEmbedding,
       match_threshold: 0.5,
       match_count: 5,
     });
@@ -55,8 +61,12 @@ export async function POST(req: Request) {
       ${query}
     `;
 
-    const response = await model.generateContent(prompt);
-    const answer = response.response.text();
+    const response = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: prompt,
+    });
+
+    const answer = response.text;
 
     return NextResponse.json({
       answer,
